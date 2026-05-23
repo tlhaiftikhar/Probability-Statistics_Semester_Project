@@ -1,0 +1,623 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────────────
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.8cm, right=2.8cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{float}
+
+% ── Colors ──────────────────────────────────────────────────────────────────
+\definecolor{darkblue}{HTML}{1F4E79}
+\definecolor{medblue}{HTML}{2E75B6}
+\definecolor{lightblue}{HTML}{D6E4F0}
+\definecolor{siggreen}{HTML}{1E8449}
+\definecolor{nsred}{HTML}{C0392B}
+\definecolor{gray}{HTML}{5D6D7E}
+
+% ── Hyperref setup ──────────────────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    urlcolor=medblue,
+    citecolor=gray,
+    pdftitle={Weather Forecasting -- Probability and Statistics Project},
+    pdfauthor={Statistics Group Project},
+    pdfsubject={Weather Forecasting using Australian Weather Dataset}
+}
+
+% ── Section title formatting ────────────────────────────────────────────────
+\titleformat{\section}{\large\bfseries\color{darkblue}}{}{0em}{\thesection.\quad}[\vspace{-4pt}\rule{\linewidth}{0.8pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{medblue}}{}{0em}{\thesubsection\quad}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ── Header / Footer ─────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray} Weather Forecasting -- Probability \& Statistics}
+\fancyhead[R]{\small\color{gray} Kaggle: Rain in Australia}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Line spacing ────────────────────────────────────────────────────────────
+\setstretch{1.3}
+
+% ── Table column types ──────────────────────────────────────────────────────
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ── Significance helpers ─────────────────────────────────────────────────────
+\newcommand{\sig}[1]{\textcolor{siggreen}{\textbf{#1}}}
+\newcommand{\nsg}[1]{\textcolor{nsred}{#1}}
+
+% ════════════════════════════════════════════════════════════════════════════
+\begin{document}
+\thispagestyle{empty}
+
+% ── TITLE PAGE ──────────────────────────────────────────────────────────────
+\begin{center}
+    \vspace*{1.5cm}
+    {\small\color{gray} PROBABILITY \& STATISTICS PROJECT}\\[0.4cm]
+    {\color{darkblue}\rule{0.8\linewidth}{1.5pt}}\\[0.5cm]
+    {\LARGE\bfseries\color{darkblue} Weather Forecasting}\\[0.3cm]
+    {\large\color{gray} Using the Rain in Australia Dataset (Kaggle)}\\[0.5cm]
+    {\color{medblue}\rule{0.8\linewidth}{0.6pt}}\\[1.2cm]
+
+    \begin{tabular}{ll}
+        \textbf{Dependent Variable:}    & Rain Tomorrow (Binary: 0\,=\,No,\ 1\,=\,Yes) \\[4pt]
+        \textbf{Independent Variables:} & Temperature, Humidity, Wind Speed,             \\
+                                        & Pressure, Cloud Cover, Dew Point Proxy         \\[4pt]
+        \textbf{Data Source:}           & Kaggle --- Rain in Australia (weatherAUS.csv)  \\[4pt]
+        \textbf{Observations:}          & 500 (sampled from 145{,}460 records)           \\[4pt]
+        \textbf{Models Used:}           & Multiple Linear Regression + Random Forest     \\[4pt]
+        \textbf{Submission Date:}       & 5\textsuperscript{th} May 2026                 \\
+    \end{tabular}
+\end{center}
+
+\vfill
+{\color{darkblue}\rule{\linewidth}{0.8pt}}
+\newpage
+
+% ── TABLE OF CONTENTS ───────────────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+
+Weather forecasting is one of the most consequential applications of statistical
+modelling. Accurate prediction of rainfall events enables better agricultural
+planning, disaster preparedness, water resource management, and transportation
+scheduling. With the proliferation of automated weather stations and digital data
+repositories, large meteorological datasets are now available for rigorous
+quantitative analysis.
+
+This project employs a sample of 500~observations from the \textit{Rain in Australia}
+dataset (sourced from Kaggle), which contains daily weather measurements from multiple
+Australian weather stations spanning several years (2007--2017). The central research
+question is:
+\begin{quote}
+    \textit{Can we reliably predict whether it will rain tomorrow based on today's
+    atmospheric conditions?}
+\end{quote}
+
+To address this question, we estimate and compare two statistical models: a classical
+\textbf{Multiple Linear Regression (MLR)} model and a modern \textbf{Random Forest}
+machine learning classifier. Summary statistics, box plots, scatter matrices, and
+model diagnostics are presented to comprehensively describe the data and evaluate
+model performance.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Literature Review}
+
+The quantitative prediction of precipitation has been a subject of intensive study for
+decades. Early numerical weather prediction relied on atmospheric physics and
+differential equations. Statistical and machine learning approaches have emerged as
+powerful complementary tools, particularly when trained on large observational datasets.
+
+\textbf{Temperature} is widely recognized as a fundamental predictor of precipitation
+type and intensity. Warmer air holds more moisture (Clausius--Clapeyron relation),
+thereby increasing the potential for convective rainfall (Trenberth et al., 2003).
+
+\textbf{Humidity} --- particularly relative humidity --- has been consistently
+identified as one of the strongest predictors of imminent rainfall. Wilks (2011) notes
+that afternoon relative humidity above 70\% is strongly associated with convective
+storm development.
+
+\textbf{Wind Speed} influences moisture advection and atmospheric instability. Strong
+wind gusts often precede frontal systems that bring rainfall (Kalnay, 2003).
+
+\textbf{Atmospheric Pressure} is a classical indicator: falling pressure typically
+signals an approaching low-pressure system associated with cloud formation and
+precipitation. Holton (2004) identifies pressure gradients as fundamental drivers of
+weather systems.
+
+\textbf{Cloud Cover} directly measures the presence of clouds, which are the immediate
+precursors of rain. High cloud cover values (oktas $\geq 6$) significantly increase
+rainfall probability (Auer, 1966).
+
+\textbf{Dew Point Temperature} (proxied here by afternoon temperature) represents the
+temperature at which air becomes saturated. Lawrence (2005) demonstrates that dew
+point depression reliably predicts convective available potential energy and subsequent
+storm formation.
+
+Machine learning methods --- especially Random Forests (Breiman, 2001) --- have
+demonstrated superior predictive accuracy over linear models in weather classification
+tasks (McGovern et al., 2019).
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Description of Variables and Data}
+
+The dataset was obtained from Kaggle's \textit{Rain in Australia} repository. A random
+sample of 500 complete observations (no missing values) was drawn from the
+145{,}460 available records, well exceeding the project's minimum requirement of
+50~observations with at least five independent variables.
+
+\subsection{Variable Descriptions}
+
+\begin{table}[H]
+\centering
+\caption{Variable Description and Data Dictionary}
+\label{tab:vardesc}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{L{3.2cm} C{2cm} C{2cm} C{1.8cm} L{5cm}}
+\toprule
+\textbf{Variable} & \textbf{Type} & \textbf{Unit} & \textbf{Role} & \textbf{Description} \\
+\midrule
+Rain Tomorrow (RainBinary) & Binary (0/1) & 0\,=\,No, 1\,=\,Yes & Dependent &
+    Whether it rained the following day; the target forecast variable \\
+\addlinespace
+Temperature Max & Continuous & $^\circ$C & Independent &
+    Maximum temperature during the day \\
+\addlinespace
+Humidity 3\,pm & Continuous & \% & Independent &
+    Relative humidity at 15:00; high values predict rain \\
+\addlinespace
+Wind Gust Speed & Continuous & km/h & Independent &
+    Strongest wind gust in 24~hrs; precedes frontal systems \\
+\addlinespace
+Pressure 3\,pm & Continuous & hPa & Independent &
+    Atmospheric pressure at 15:00; falling pressure signals rain \\
+\addlinespace
+Cloud Cover 3\,pm & Continuous & Oktas (0--8) & Independent &
+    Fraction of sky covered by cloud on the okta scale \\
+\addlinespace
+Temp 3\,pm (Dew Pt Proxy) & Continuous & $^\circ$C & Independent &
+    Afternoon temperature used as proxy for dew point \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data Source}
+The \textit{Rain in Australia} dataset is publicly available on Kaggle and covers
+daily observations from 49~Australian weather stations over 2007--2017.
+Variables such as wind direction and evaporation were excluded as they fall outside
+the scope of the assigned independent variables.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Summary Statistics (Task~2)}
+
+The table below presents the mean, median, mode, first quartile (Q1), third quartile
+(Q3), standard deviation, minimum, and maximum for all seven variables computed on the
+500-observation sample.
+
+\begin{table}[H]
+\centering
+\caption{Summary Statistics of All Variables ($n = 500$)}
+\label{tab:sumstats}
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabular}{L{3.6cm} R{1.3cm} R{1.3cm} R{1.3cm} R{1.3cm} R{1.3cm} R{1.3cm} R{1.3cm}}
+\toprule
+\textbf{Variable} & \textbf{Mean} & \textbf{Median} & \textbf{Std Dev}
+    & \textbf{Min} & \textbf{Max} & \textbf{Q1} & \textbf{Q3} \\
+\midrule
+Temperature ($^\circ$C) & 23.958 & 23.700 & 7.408  &  8.9  &  44.0 & 18.1   & 29.8   \\
+Humidity (\%)           & 49.898 & 51.500 & 21.239 &  2.0  & 100.0 & 34.0   & 64.0   \\
+Wind Speed (km/h)       & 40.822 & 39.000 & 13.241 & 13.0  &  94.0 & 31.0   & 48.0   \\
+Pressure (hPa)          & 1014.5 & 1014.2 &  6.923 & 987.1 &1034.6 &1010.1  &1019.0  \\
+Cloud Cover (oktas)     &  4.186 &  4.000 &  2.739 &  0.0  &   8.0 &  1.0   &  7.0   \\
+Dew Point ($^\circ$C)   & 22.491 & 22.500 &  7.287 &  7.5  &  41.9 & 16.6   & 28.0   \\
+Rain Binary (0/1)       &  0.226 &  0.000 &  0.419 &  0.0  &   1.0 &  0.0   &  0.0   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Interpretation}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Temperature} has a mean of $23.96^\circ$C with moderate variability
+          (SD\,=\,7.41). The IQR of $11.7^\circ$C reflects Australia's diverse climatic
+          zones from tropical north to temperate south.
+    \item \textbf{Humidity} averages 49.90\% and shows a large IQR (30\%), indicating
+          substantial variation between dry arid-interior days and humid coastal days.
+    \item \textbf{Pressure} is tightly clustered around 1014.5~hPa (SD\,=\,6.92~hPa),
+          consistent with Australia's predominantly stable, high-pressure-dominated
+          climate.
+    \item \textbf{Cloud Cover} shows evidence of a bimodal distribution:
+          median\,=\,4 oktas with Q1\,=\,1 and Q3\,=\,7, indicating many clear days
+          and many overcast days with fewer intermediate values.
+    \item \textbf{Rain Binary} has a mean of 0.226, indicating that approximately
+          22.6\% of observations result in rain the following day.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Box and Whisker Plots (Task~3)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{boxplot.png}
+    \caption{Box and Whisker Plots for all variables standardised to $z$-scores for
+    comparability. Red dots represent outliers beyond $1.5\times\mathrm{IQR}$ from
+    the nearest quartile.}
+    \label{fig:boxplot}
+\end{figure}
+
+\subsection*{Interpretation}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Humidity} exhibits the widest spread and numerous lower outliers,
+          reflecting days with extremely low humidity in arid interior regions.
+    \item \textbf{Wind Speed} shows a right-skewed distribution with many high-speed
+          outliers, consistent with infrequent but intense storm and cyclone events.
+    \item \textbf{Pressure} is the most symmetric variable with few outliers,
+          indicating that stable atmospheric conditions dominate the sample.
+    \item \textbf{Cloud Cover} displays a strongly bimodal pattern: many days are
+          clear (near 0 oktas) and many are overcast (near 8 oktas), with fewer
+          intermediate values, producing a wide interquartile range.
+    \item \textbf{Temperature} and \textbf{Dew Point Proxy} are moderately symmetric
+          with mild outliers at the extremes, reflecting seasonal temperature variation.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Scatter Plot Matrix (Task~4)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{scattermatrix.png}
+    \caption{Scatter Plot Matrix for all six independent variables. Diagonal panels show
+    overlaid density histograms (Blue\,=\,No Rain, Red\,=\,Rain Tomorrow). The Pearson
+    correlation coefficient $r$ is printed in each off-diagonal panel.}
+    \label{fig:scatter}
+\end{figure}
+
+\subsection*{Interpretation of Key Panels}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Temperature vs.\ Dew Point:} Strong positive correlation
+          ($r \approx 0.95$). Higher afternoon temperatures correspond to higher dew
+          point proxy values, reflecting the thermodynamic relationship between
+          temperature and moisture capacity. This high multicollinearity has important
+          consequences for MLR (see Section~\ref{sec:mlr}).
+    \item \textbf{Humidity vs.\ Cloud Cover:} Moderate positive correlation.
+          Days with high humidity tend to have greater cloud cover --- high moisture
+          content supports cloud formation.
+    \item \textbf{Pressure vs.\ Humidity:} Negative correlation. Low-pressure systems
+          bring moist air and reduced atmospheric pressure, while high-pressure systems
+          bring dry, clear conditions.
+    \item \textbf{Wind Speed vs.\ Pressure:} Weak negative correlation.
+          Strong wind gusts are sometimes associated with frontal low-pressure systems,
+          though the relationship is noisy.
+    \item \textbf{Density Histograms (diagonal):} Rain days (red) show notably higher
+          humidity, greater cloud cover, and lower pressure compared to non-rain days
+          (blue), confirming the predictive utility of these variables.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Model Estimation (Task~5)}
+
+\subsection{Multiple Linear Regression (MLR)}
+\label{sec:mlr}
+
+Multiple Linear Regression models the probability of rain as a linear function of the
+six independent variables (Linear Probability Model):
+
+\begin{equation}
+    \hat{Y}_i = \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i}
+               + \beta_4 X_{4i} + \beta_5 X_{5i} + \beta_6 X_{6i} + \varepsilon_i
+    \label{eq:mlr_general}
+\end{equation}
+
+where $Y_i$ is the binary rain outcome ($0$ or $1$); $X_1$\,=\,Temperature,
+$X_2$\,=\,Humidity, $X_3$\,=\,Wind Speed, $X_4$\,=\,Pressure, $X_5$\,=\,Cloud Cover,
+$X_6$\,=\,Dew Point; and $\varepsilon_i \sim N(0,\sigma^2)$.
+
+\subsubsection*{Estimated Equation}
+
+\begin{equation}
+    \hat{Y} = 10.7289
+            - 0.0001\,X_1
+            + 0.0067\,X_2
+            + 0.0043\,X_3
+            - 0.0109\,X_4
+            + 0.0323\,X_5
+            - 0.0031\,X_6
+    \label{eq:mlr_estimated}
+\end{equation}
+
+\subsubsection*{Regression Coefficients and Significance Tests}
+
+Hypotheses for each predictor $j$:
+\[
+    H_0: \beta_j = 0 \qquad \text{vs.} \qquad H_1: \beta_j \neq 0
+\]
+The test statistic follows a $t$-distribution with $n - k - 1$ degrees of freedom:
+\[
+    t_j = \frac{\hat{\beta}_j}{\mathrm{SE}(\hat{\beta}_j)}
+\]
+
+\begin{table}[H]
+\centering
+\caption{MLR Coefficient Estimates, Standard Errors, $t$-statistics, and $p$-values}
+\label{tab:mlr}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{L{3.8cm} R{1.9cm} R{1.9cm} R{1.9cm} R{2.0cm} C{2.6cm}}
+\toprule
+\textbf{Variable} & \textbf{Coeff.} & \textbf{Std Err} & \textbf{$t$-stat}
+    & \textbf{$p$-value} & \textbf{Significance} \\
+\midrule
+Intercept    &  10.7289  & 3.3158 &  $\phantom{-}3.236$ & 0.0013    & \sig{** Significant}   \\
+Temperature  & $-0.0001$ & 0.0161 &  $-0.004$           & 0.9968    & \nsg{Not Significant}  \\
+Humidity     &  $0.0067$ & 0.0013 &  $\phantom{-}5.187$ & $<0.0001$ & \sig{*** Significant}  \\
+Wind Speed   &  $0.0043$ & 0.0016 &  $\phantom{-}2.689$ & 0.0075    & \sig{** Significant}   \\
+Pressure     & $-0.0109$ & 0.0032 &  $-3.421$           & 0.0007    & \sig{*** Significant}  \\
+Cloud Cover  &  $0.0323$ & 0.0077 &  $\phantom{-}4.186$ & $<0.0001$ & \sig{*** Significant}  \\
+Dew Point    & $-0.0031$ & 0.0172 &  $-0.181$           & 0.8565    & \nsg{Not Significant}  \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize $^{***}\ p<0.001$\quad $^{**}\ p<0.01$\quad $^{*}\ p<0.05$}\\
+\end{tabular}
+\end{table}
+
+\subsubsection*{Overall Model Fit}
+
+\begin{table}[H]
+\centering
+\caption{MLR Overall Fit Statistics ($n_{\text{train}} = 400$)}
+\label{tab:mlrfit}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lc}
+\toprule
+\textbf{Statistic} & \textbf{Value} \\
+\midrule
+$R^2$             & 0.2930 \\
+Adjusted $R^2$    & 0.2822 \\
+$F$-statistic     & 27.144 \\
+$F$ $p$-value     & $<0.0001$ \\
+MSE (test set)    & 0.1420 \\
+RMSE (test set)   & 0.3769 \\
+Accuracy (test)   & 80.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The $F$-statistic of 27.144 ($p < 0.0001$) confirms that the overall model is
+statistically significant --- at least one predictor has a non-zero coefficient.
+
+\subsubsection*{Significant vs.\ Not Significant Variables in MLR}
+
+\textbf{Significant variables} (reject $H_0$ at $\alpha = 0.05$):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Humidity} ($t = 5.19$, $p < 0.001$): The strongest predictor.
+          A one-unit increase in afternoon humidity raises predicted rain probability by
+          $0.0067$, consistent with the central role of atmospheric moisture.
+    \item \textbf{Cloud Cover} ($t = 4.19$, $p < 0.001$): Each additional okta of
+          cloud cover increases predicted rain probability by $0.0323$. Cloud presence
+          is the most direct physical precursor of rainfall.
+    \item \textbf{Pressure} ($t = -3.42$, $p < 0.001$): Negative coefficient
+          ($\hat{\beta}_4 = -0.0109$). Lower atmospheric pressure is associated with
+          higher rain probability, consistent with the dynamics of low-pressure weather
+          systems.
+    \item \textbf{Wind Speed} ($t = 2.69$, $p < 0.01$): Higher wind gusts marginally
+          raise rain probability, consistent with the association between frontal
+          systems and strong surface winds.
+\end{itemize}
+
+\textbf{Not significant variables} (fail to reject $H_0$ at $\alpha = 0.05$):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Temperature} ($t = -0.004$, $p = 0.997$): Near-zero $t$-statistic.
+          Despite its meteorological relevance, Temperature is rendered statistically
+          insignificant due to severe \textbf{multicollinearity} with Dew Point
+          ($r \approx 0.95$). Both variables carry nearly identical information, so the
+          regression cannot isolate the independent contribution of either.
+    \item \textbf{Dew Point} ($t = -0.181$, $p = 0.857$): Similarly suppressed by
+          multicollinearity with Temperature. Removing Temperature from the model would
+          restore Dew Point's significance, and vice versa. This is not a sign of
+          meteorological irrelevance --- it is an artefact of collinearity.
+\end{itemize}
+
+% ────────────────────────────────────────────────────────────────────────────
+\subsection{Random Forest (Machine Learning Model)}
+
+Random Forest is an ensemble learning method that constructs $B$ decision trees
+during training using bootstrap samples and random feature subsets, then aggregates
+predictions by majority vote (Breiman, 2001):
+
+\begin{equation}
+    \hat{Y} = \frac{1}{B} \sum_{b=1}^{B} T_b(\mathbf{x})
+    \label{eq:rf}
+\end{equation}
+
+where $T_b(\mathbf{x})$ is the class prediction of the $b$-th tree for input vector
+$\mathbf{x}$. We trained $B = 200$ trees with 5-fold cross-validation to tune the
+\texttt{mtry} hyperparameter (number of features considered at each split).
+
+\subsubsection*{Variable Importance (Gini Impurity)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\linewidth]{importance.png}
+    \caption{Mean Decrease in Gini Impurity for each predictor in the Random Forest.
+    Higher values indicate a greater contribution to reducing classification error
+    across all 200 trees.}
+    \label{fig:importance}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Random Forest Variable Importance (Gini) and Rank}
+\label{tab:rfimportance}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{4cm} C{3cm} C{2cm} C{3.5cm}}
+\toprule
+\textbf{Variable} & \textbf{Gini Importance} & \textbf{Rank} & \textbf{Verdict} \\
+\midrule
+Humidity       & 0.2819 & 1 & \sig{Most Important}   \\
+Pressure       & 0.1703 & 2 & \sig{Important}        \\
+Cloud Cover    & 0.1556 & 3 & \sig{Important}        \\
+Dew Point      & 0.1441 & 4 & Moderate               \\
+Temperature    & 0.1322 & 5 & Moderate               \\
+Wind Speed     & 0.1160 & 6 & Moderate               \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize All variables contribute; differences are in degree, not statistical presence.}\\
+\end{tabular}
+\end{table}
+
+\subsubsection*{RF Performance on Test Set}
+
+\begin{table}[H]
+\centering
+\caption{Random Forest Performance ($n_{\text{test}} = 100$)}
+\label{tab:rffit}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lc}
+\toprule
+\textbf{Statistic} & \textbf{Value} \\
+\midrule
+MSE (test set)        & 0.1553 \\
+RMSE (test set)       & 0.3941 \\
+Accuracy (test)       & 77.0\% \\
+Number of trees ($B$) & 200    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Note on significance in Random Forest:}
+Traditional $p$-values and hypothesis tests do not apply to ensemble tree models.
+Instead, Gini importance measures how much each variable reduces node impurity
+(weighted by the number of samples at each split) across all 200 trees.
+All six predictors contribute positively --- none are ``not significant'' in the
+machine learning sense. The differences are in \emph{degree} of contribution, not
+statistical presence. For a formal test of variable significance in a RF context,
+permutation importance with confidence intervals can be used.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Results and Conclusion}
+
+\subsection{Model Comparison}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{comparison.png}
+    \caption{Predicted vs.\ Actual values for the first 100 test observations.
+    Solid black\,=\,Actual (0 or 1); Dashed red\,=\,MLR predicted probability;
+    Dotted green\,=\,Random Forest predicted probability.}
+    \label{fig:comparison}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Final Model Comparison Summary}
+\label{tab:compare}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{L{4.5cm} C{4cm} C{4.5cm}}
+\toprule
+\textbf{Metric}       & \textbf{MLR}        & \textbf{Random Forest} \\
+\midrule
+MSE                   & 0.1420              & 0.1553                 \\
+RMSE                  & 0.3769              & 0.3941                 \\
+Accuracy              & 80.0\%              & 77.0\%                 \\
+$R^2$                 & 0.2930              & N/A (ensemble)         \\
+Model type            & Parametric, linear  & Non-parametric         \\
+Assumptions           & Linearity, normality& None required          \\
+Significant variables & 4 of 6              & All 6 contribute       \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Summary Statistics:} Humidity and cloud cover show the highest
+          variability and are most strongly differentiated between rain and non-rain
+          days.
+    \item \textbf{Box Plots:} Wind speed and humidity exhibit the most extreme
+          outliers, reflecting occasional severe weather events in the Australian
+          climate.
+    \item \textbf{Scatter Matrix:} Strong multicollinearity exists between Temperature
+          and Dew Point ($r \approx 0.95$). This suppresses both variables in the MLR
+          and should be addressed in future work through dimensionality reduction or
+          Variance Inflation Factor (VIF) analysis.
+    \item \textbf{MLR Model:} Achieves 80.0\% accuracy and $R^2 = 0.2930$.
+          Humidity, Cloud Cover, and Pressure are the three most significant predictors
+          ($p < 0.001$ each), confirming meteorological theory. Temperature and Dew
+          Point are not significant due to multicollinearity --- not because they are
+          meteorologically irrelevant.
+    \item \textbf{Random Forest:} Achieves 77.0\% accuracy. The RF assigns positive
+          importance to all six predictors, with Humidity ranked \#1 (Gini\,=\,0.2819),
+          consistent with the MLR significance results.
+    \item \textbf{Comparison Graph:} MLR obtains a slightly lower MSE (0.1420
+          vs.\ 0.1553) in this sample, though RF's probability outputs are better
+          calibrated and avoid the extrapolation issues ($\hat{Y} < 0$ or $\hat{Y} > 1$)
+          inherent in the Linear Probability Model.
+\end{itemize}
+
+\subsection{Conclusion}
+
+Both models confirm that \textbf{Humidity, Cloud Cover, and Pressure} are the primary
+meteorological drivers of next-day rainfall prediction in Australia. The MLR provides
+interpretable coefficients and formal significance tests, while the Random Forest
+captures non-linear variable interactions without distributional assumptions.
+Future improvements could include: (i)~replacing MLR with logistic regression to
+enforce probability bounds; (ii)~adding lagged weather variables from previous days;
+(iii)~incorporating geographical and seasonal dummy variables; and (iv)~applying
+gradient boosting (XGBoost) or calibrated neural networks for enhanced predictive skill.
+
+% ════════════════════════════════════════════════════════════════════════════
+\section*{References}
+\addcontentsline{toc}{section}{References}
+
+\begin{enumerate}[leftmargin=1.5em, label={[\arabic*]}]
+    \item Auer, A.\,H. (1966). The distribution of cloud cover in New Zealand.
+          \textit{New Zealand Journal of Science}, 45(3), 703--708.
+    \item Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45(1), 5--32.
+    \item Holton, J.\,R. (2004). \textit{An Introduction to Dynamic Meteorology}
+          (4th ed.). Elsevier Academic Press.
+    \item Kalnay, E. (2003). \textit{Atmospheric Modeling, Data Assimilation and
+          Predictability}. Cambridge University Press.
+    \item Kaggle. (2017). \textit{Rain in Australia Dataset}.
+          \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
+    \item Lawrence, M.\,G. (2005). The relationship between relative humidity and the
+          dew point temperature. \textit{Bulletin of the American Meteorological
+          Society}, 86(2), 225--234.
+    \item McGovern, A., et al. (2019). Making the black box more transparent.
+          \textit{Bulletin of the AMS}, 100(11), 2175--2199.
+    \item Trenberth, K.\,E., et al. (2003). The changing character of precipitation.
+          \textit{Bulletin of the AMS}, 84(9), 1205--1218.
+    \item Wilks, D.\,S. (2011). \textit{Statistical Methods in the Atmospheric
+          Sciences} (3rd ed.). Academic Press.
+\end{enumerate}
+
+\vspace{1cm}
+{\color{darkblue}\rule{\linewidth}{0.8pt}}
+\begin{center}
+    \small\color{gray}
+    Weather Forecasting --- Probability \& Statistics Project \quad|\quad
+    Data: Kaggle Rain in Australia \quad|\quad
+    Submission: 5\textsuperscript{th} May 2026
+\end{center}
+
+\end{document}
